@@ -1,0 +1,36 @@
+# Reference Cloud Run service definition — apply with:
+#   gcloud run services replace deploy/cloudrun.yaml --region=<region>
+# ANTHROPIC_API_KEY must be set as a Secret Manager secret and referenced here
+# (never as a plain env var) before deploying. Not applied yet — local Docker
+# run is the current verification path (see README).
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ticket-triage-api
+spec:
+  template:
+    spec:
+      containers:
+        - image: gcr.io/PROJECT_ID/ticket-triage-api:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: anthropic-api-key
+                  key: latest
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      containerConcurrency: 40
+  traffic:
+    - latestRevision: true
+      percent: 100

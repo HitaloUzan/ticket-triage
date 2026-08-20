@@ -1,0 +1,37 @@
+{
+  "queue": {
+    "accuracy": 0.410062893081761,
+    "macro_f1": 0.38328843642471006,
+    "weighted_f1": 0.4158629385052815,
+    "per_class_f1": {
+      "Billing and Payments": 0.7116104868913857,
+      "Customer Service": 0.2957540263543192,
+      "General Inquiry": 0.20155038759689922,
+      "Human Resources": 0.4,
+      "IT Support": 0.3611111111111111,
+      "Product Support": 0.3542234332425068,
+      "Returns and Exchanges": 0.34098360655737703,
+      "Sales and Pre-Sales": 0.2204724409448819,
+      "Service Outages and Maintenance": 0.4816326530612245,
+      "Technical Support": 0.46554621848739497
+    },
+    "n_train": 9537,
+    "n_test": 2385,
+    "n_classes": 10,
+    "train_seconds": 1.51
+  },
+  "priority": {
+    "accuracy": 0.5127882599580713,
+    "macro_f1": 0.5015363555483218,
+    "weighted_f1": 0.5141142984576934,
+    "per_class_f1": {
+      "high": 0.5815831987075929,
+      "low": 0.4307692307692308,
+      "medium": 0.4922566371681416
+    },
+    "n_train": 9537,
+    "n_test": 2385,
+    "n_classes": 3,
+    "train_seconds": 0.81
+  }
+}
