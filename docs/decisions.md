@@ -70,6 +70,9 @@ on the held-out test set was measured first:
 0.40 was chosen as the point where auto-routed accuracy (78%) is meaningfully trustworthy
 without shrinking the auto-routed share to a token 10-12%.
 
+**Superseded by ADR-011**: reading the threshold off the same test set used to report
+its accuracy leaks the test set into a model decision.
+
 ## ADR-006: One joblib artifact for both classifiers
 
 `models/classifier.joblib` holds a dict of two full sklearn Pipelines (`queue`,
@@ -108,3 +111,29 @@ Same situation as the churn-pipeline project: only Python 3.14.4 is installed in
 environment, and every dependency here (fastapi, pandas, scikit-learn, anthropic,
 pydantic) resolved prebuilt `cp314` wheels with no compilation issues. `Dockerfile` uses
 the matching `python:3.14-slim` base image.
+
+
+## ADR-011: Calibrated threshold + conformal prediction sets, fitted without the test set
+
+Two changes to the human-in-the-loop routing, both fitted on 5-fold out-of-fold
+probabilities from the training split (`src/model/calibration.py`), so the test set is
+only ever used to report:
+
+1. **Risk-controlled threshold.** Instead of eyeballing a sweep, the requirement is
+   stated up front — auto-routed tickets must have ≥75% accuracy with 95% confidence —
+   and the threshold is the lowest one whose one-sided Clopper-Pearson lower bound
+   clears it, scanning from high to low (fixed-sequence testing, as in Learn-then-Test).
+   Result: 0.39. Test set: 16.1% auto-routed at 76.8% accuracy.
+2. **Split-conformal prediction sets** (LAC score, α = 0.20). For a ticket going to a
+   human, `/classify` returns `candidate_queues`: every queue whose probability is above
+   the calibrated cut. Test set: 80.0% coverage, 3.4 queues on average (3.75 for review
+   tickets) out of 10.
+
+Why out-of-fold rather than a separate calibration split: carving 25% off training cost
+2.5pp of queue accuracy (41.0% → 38.5%). Out-of-fold probabilities keep the final model
+trained on all data; the guarantee becomes approximate rather than exact, and the test
+set confirms it holds (80.0% for a promised 80%).
+
+Implemented with numpy/scipy rather than MAPIE: the logic is ~40 lines and keeping it
+explicit is the point of the demo; MAPIE's `SplitConformalClassifier` is the drop-in
+if this grows (APS/RAPS scores, Mondrian per-queue coverage).

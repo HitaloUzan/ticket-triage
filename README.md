@@ -23,8 +23,10 @@ go to a human review queue instead of being auto-routed on a guess.
 flowchart LR
     A[Raw ticket\nsubject + body] --> B[Clean & filter to English\nsrc/pipeline/]
     B --> C[Classical classifier\nTF-IDF + Logistic Regression\nqueue + priority + confidence]
-    C -->|confidence >= 0.40| D[Claude API\nsummary, sentiment,\nsuggested reply, rationale]
-    C -->|confidence < 0.40| E[Human review queue]
+    C -->|confidence >= 0.39
+calibrated| D[Claude API\nsummary, sentiment,\nsuggested reply, rationale]
+    C -->|confidence < 0.39| E[Human review queue
++ conformal shortlist of queues]
     D --> F[FastAPI\n/classify /suggest-response /review-queue]
     E --> F
     F --> G[Docker]
@@ -54,9 +56,21 @@ Both beat their majority-class baseline by a real margin (+12.4pp / +9.8pp), but
 is reliable enough to trust blindly — which is exactly why the confidence-based human
 review queue exists (ADR-005) rather than auto-routing every ticket.
 
-**Confidence threshold (0.40)** — auto-routed tickets hit **78.3% accuracy**; tickets
-below threshold (routed to human review) would only have hit 34.3% if auto-routed. See
-the full threshold sweep in `docs/decisions.md` ADR-005.
+**Calibrated routing (ADR-011)** — the review threshold is no longer read off the test
+set. It is calibrated on 5-fold out-of-fold probabilities from the training split: the
+lowest confidence at which auto-routed tickets keep a **95% lower bound of 75%
+accuracy**. That lands at **0.39**; on the untouched test set, **16.1% of tickets are
+auto-routed at 76.8% accuracy**, while the rest would only have hit 34.2%.
+
+Tickets sent to review don't arrive empty-handed: a **split-conformal prediction set**
+(α = 0.20) lists the queues that contain the right one with ~80% probability. On the test
+set the promise holds — **80.0% coverage with 3.4 queues on average instead of 10**.
+
+![Conformal coverage on the test set](docs/figures/ticket_conformal.png)
+
+| Accuracy vs. coverage by threshold | Accuracy per queue |
+|---|---|
+| ![](docs/figures/ticket_threshold.png) | ![](docs/figures/ticket_queues.png) |
 
 **Claude API cost/latency** (`claude-haiku-4-5`, measured against the real API):
 **837 input tokens, 237 output tokens, ~3.95s latency, ≈$0.0020/ticket → ≈$2.02 per
@@ -115,7 +129,8 @@ Example flow — classify, then get Claude's summary/reply, then check the revie
 curl -X POST http://localhost:8080/classify \
   -H "Content-Type: application/json" \
   -d '{"subject": "Cannot access my account", "body": "I reset my password yesterday but now I am locked out and getting invalid credentials errors."}'
-# {"queue": "Customer Service", "priority": "low", "confidence": 0.2238, "needs_review": true}
+# {"queue": "Customer Service", "priority": "low", "confidence": 0.2238, "needs_review": true,
+#  "candidate_queues": ["Customer Service", "Technical Support", "Product Support", ...]}
 
 curl -X POST http://localhost:8080/suggest-response \
   -H "Content-Type: application/json" \
@@ -133,7 +148,7 @@ Docker is the current verification path.
 ## 7. Limitations and next steps
 
 - **Classifier ceiling (~41% queue accuracy)**: this is a genuinely hard 10-class
-  problem from text alone — see ADR-005 for the full accuracy-vs-threshold trade-off.
+  problem from text alone — see ADR-005/ADR-011 for the accuracy-vs-threshold trade-off.
   The hybrid design exists precisely because this ceiling is real, not despite it.
 - **In-memory review queue** (ADR-008): resets on restart, not shared across instances.
   Fine for a portfolio demo; a real deployment would move this to SQLite/Postgres.

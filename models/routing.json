@@ -1,0 +1,7 @@
+{
+  "confidence_threshold": 0.39,
+  "target_accuracy": 0.75,
+  "conformal_alpha": 0.2,
+  "conformal_qhat": 0.8963153520009821,
+  "calibration": "5-fold out-of-fold probabilities on the training split"
+}

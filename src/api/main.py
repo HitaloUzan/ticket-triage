@@ -23,7 +23,8 @@ from api.schemas import (
     TicketInput,
 )
 from llm.client import TriageError, get_client, triage_ticket
-from pipeline.routing import needs_human_review
+from model.calibration import prediction_set
+from pipeline.routing import ROUTING, needs_human_review
 
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
@@ -128,6 +129,7 @@ def classify(ticket: TicketInput):
     priority_pred = priority_pipeline.predict(X)[0]
 
     review = needs_human_review(confidence)
+    candidates = prediction_set(queue_proba, queue_pipeline.classes_, ROUTING["conformal_qhat"])
 
     if review:
         ticket_id = next(state["ticket_id_counter"])
@@ -139,6 +141,7 @@ def classify(ticket: TicketInput):
                 predicted_queue=str(queue_pred),
                 predicted_priority=str(priority_pred),
                 confidence=round(confidence, 4),
+                candidate_queues=candidates,
             )
         )
 
@@ -147,6 +150,7 @@ def classify(ticket: TicketInput):
         priority=str(priority_pred),
         confidence=round(confidence, 4),
         needs_review=review,
+        candidate_queues=candidates,
     )
 
 

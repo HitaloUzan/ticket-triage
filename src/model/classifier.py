@@ -3,6 +3,7 @@
 Run with: python -m src.model.classifier
 Writes: models/classifier.joblib (dict: {"queue": Pipeline, "priority": Pipeline})
         models/metrics.json
+        models/routing.json (calibrated threshold + conformal quantile, ADR-011)
 
 Why classical models come first (see docs/decisions.md ADR-003): they're cheap,
 fast, and give every ticket a confidence score (predict_proba) that drives the
@@ -22,6 +23,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from model.calibration import evaluate_routing, fit_routing
 from pipeline.clean import clean
 from pipeline.ingest import load_raw_data
 
@@ -68,7 +70,7 @@ def train_and_evaluate(df, target: str, test_size: float = 0.2):
         "n_classes": df[target].nunique(),
         "train_seconds": train_seconds,
     }
-    return pipeline, metrics
+    return pipeline, metrics, (X_train, y_train, X_test, y_test)
 
 
 def main():
@@ -82,8 +84,14 @@ def main():
     all_metrics = {}
     for target in TARGETS:
         print(f"Training classifier for '{target}' ({df[target].nunique()} classes)...")
-        pipeline, metrics = train_and_evaluate(df, target)
+        pipeline, metrics, (X_train, y_train, X_test, y_test) = train_and_evaluate(df, target)
         print(f"  accuracy={metrics['accuracy']:.4f} macro_f1={metrics['macro_f1']:.4f}")
+        if target == "queue":
+            print("  calibrating routing on out-of-fold probabilities...")
+            routing = fit_routing(pipeline, X_train, y_train)
+            metrics["routing"] = evaluate_routing(pipeline, X_test, y_test, routing)
+            print(f"  routing={routing}")
+            print(f"  test={metrics['routing']}")
         pipelines[target] = pipeline
         all_metrics[target] = metrics
 
@@ -91,6 +99,8 @@ def main():
     joblib.dump(pipelines, MODELS_DIR / "classifier.joblib")
     with open(MODELS_DIR / "metrics.json", "w") as f:
         json.dump(all_metrics, f, indent=2)
+    with open(MODELS_DIR / "routing.json", "w") as f:
+        json.dump(routing, f, indent=2)
 
     print(f"\nSaved classifiers to {MODELS_DIR / 'classifier.joblib'}")
     print(f"Saved metrics to {MODELS_DIR / 'metrics.json'}")
