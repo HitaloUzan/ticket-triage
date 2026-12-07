@@ -27,6 +27,10 @@ class ClassifyResponse(BaseModel):
     priority: str
     confidence: float
     needs_review: bool
+    candidate_queues: list[str] = Field(
+        default_factory=list,
+        description="Conformal prediction set: contains the true queue ~80% of the time (ADR-011)",
+    )
 
 
 class SuggestResponseInput(BaseModel):
@@ -51,6 +55,7 @@ class ReviewQueueItem(BaseModel):
     predicted_queue: str
     predicted_priority: str
     confidence: float
+    candidate_queues: list[str] = Field(default_factory=list)
 
 
 class HealthResponse(BaseModel):

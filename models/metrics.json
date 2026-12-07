@@ -18,7 +18,16 @@
     "n_train": 9537,
     "n_test": 2385,
     "n_classes": 10,
-    "train_seconds": 1.51
+    "train_seconds": 1.19,
+    "routing": {
+      "auto_routed_share": 0.16058700209643606,
+      "auto_routed_accuracy": 0.7676240208877284,
+      "review_accuracy_if_auto_routed": 0.34165834165834164,
+      "set_coverage": 0.80041928721174,
+      "set_coverage_review": 0.7862137862137862,
+      "mean_set_size": 3.4238993710691825,
+      "mean_set_size_review": 3.7532467532467533
+    }
   },
   "priority": {
     "accuracy": 0.5127882599580713,
@@ -32,6 +41,6 @@
     "n_train": 9537,
     "n_test": 2385,
     "n_classes": 3,
-    "train_seconds": 0.81
+    "train_seconds": 0.71
   }
 }

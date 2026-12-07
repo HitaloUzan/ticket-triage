@@ -20,6 +20,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY src/ src/
 COPY models/classifier.joblib models/classifier.joblib
 COPY models/metrics.json models/metrics.json
+COPY models/routing.json models/routing.json
 
 RUN useradd --create-home appuser && chown -R appuser:appuser /app
 USER appuser

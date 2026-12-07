@@ -37,6 +37,7 @@ def test_classify_returns_queue_priority_confidence(client):
     assert isinstance(body["priority"], str)
     assert 0.0 <= body["confidence"] <= 1.0
     assert isinstance(body["needs_review"], bool)
+    assert body["queue"] in body["candidate_queues"] or body["candidate_queues"] == []
 
 
 def test_classify_rejects_empty_body(client):
